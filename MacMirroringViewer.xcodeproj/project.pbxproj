@@ -1,0 +1,384 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		08456F8F73F66F82BB0F247E /* AdaptiveBitrate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12660E8B413553C63AFB5267 /* AdaptiveBitrate.swift */; };
+		0F02C336DDC3503A99334EC3 /* DesktopCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = F27DB93602C13A9DFDF3E2E2 /* DesktopCanvas.swift */; };
+		16C4BE90FBABC21B9A176592 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E84A5DE939EF8C29A099FD72 /* Assets.xcassets */; };
+		20EEEF44B20FD96144EF1EF7 /* VideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF88F4214D2BDEA6130C8F0A /* VideoView.swift */; };
+		2CA0D7C0EB2F6799D35A0866 /* DesktopSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4EFE9B7C3AAF60FDE57ECA6 /* DesktopSession.swift */; };
+		3F30AA70A5BD58F881CBF149 /* LowBandwidthAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6D90C808E1A3AC44E117CA /* LowBandwidthAudio.swift */; };
+		481B2A26C3A65B71C47B163C /* TextEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BE15302BD64AC368BBE20AF /* TextEntry.swift */; };
+		4961EB0B105057EC2E1E20E6 /* Wire.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20C27FD361846BC9FD55BBC /* Wire.swift */; };
+		531EDAF615319FC097DBE074 /* DesktopApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62AB130343F81232E16A53E9 /* DesktopApp.swift */; };
+		948BAC016EB2B964795A89A1 /* StreamDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D0A5F7AD51AEDC742CB65F6 /* StreamDiagnostics.swift */; };
+		9CD398A87F4B2420AE6C85A5 /* FileTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E3326BFA9DBB4BE01A8D5A /* FileTransfer.swift */; };
+		A8A94E7174862E14D4BB2CC9 /* KeyboardShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9625F548F08CC715E5F05253 /* KeyboardShortcuts.swift */; };
+		CB32DA9A4AEF5A296D69D05D /* DesktopQRScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E34F9166201DEE716AEA6F /* DesktopQRScanner.swift */; };
+		D9500037C5B7AEB87CFF16C5 /* DropBoxPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDF45102044C0143DF71C5CD /* DropBoxPanel.swift */; };
+		E33BBE5C371F5F3619CFAC3A /* AudioPacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70116BFD8A7EF9A1D87C59D7 /* AudioPacket.swift */; };
+		E458699BF2EB5D5726D27F1A /* DesktopDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F811794DC657C2B15658F4E0 /* DesktopDictation.swift */; };
+		EB11E3652EF1DAF2080CBFAD /* H264AccessUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405D8DDF8884741AD63839E1 /* H264AccessUnit.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0D6D90C808E1A3AC44E117CA /* LowBandwidthAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LowBandwidthAudio.swift; sourceTree = "<group>"; };
+		12660E8B413553C63AFB5267 /* AdaptiveBitrate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveBitrate.swift; sourceTree = "<group>"; };
+		25E34F9166201DEE716AEA6F /* DesktopQRScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopQRScanner.swift; sourceTree = "<group>"; };
+		405D8DDF8884741AD63839E1 /* H264AccessUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = H264AccessUnit.swift; sourceTree = "<group>"; };
+		4BE15302BD64AC368BBE20AF /* TextEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextEntry.swift; sourceTree = "<group>"; };
+		62AB130343F81232E16A53E9 /* DesktopApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopApp.swift; sourceTree = "<group>"; };
+		70116BFD8A7EF9A1D87C59D7 /* AudioPacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPacket.swift; sourceTree = "<group>"; };
+		7D0A5F7AD51AEDC742CB65F6 /* StreamDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamDiagnostics.swift; sourceTree = "<group>"; };
+		9625F548F08CC715E5F05253 /* KeyboardShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardShortcuts.swift; sourceTree = "<group>"; };
+		A3E3326BFA9DBB4BE01A8D5A /* FileTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTransfer.swift; sourceTree = "<group>"; };
+		BDF45102044C0143DF71C5CD /* DropBoxPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropBoxPanel.swift; sourceTree = "<group>"; };
+		C4EFE9B7C3AAF60FDE57ECA6 /* DesktopSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopSession.swift; sourceTree = "<group>"; };
+		D20C27FD361846BC9FD55BBC /* Wire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wire.swift; sourceTree = "<group>"; };
+		E021BB2071C57D392B675D53 /* MacMirroringViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacMirroringViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E84A5DE939EF8C29A099FD72 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Shared/Assets.xcassets; sourceTree = "<group>"; };
+		EF88F4214D2BDEA6130C8F0A /* VideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoView.swift; sourceTree = "<group>"; };
+		F27DB93602C13A9DFDF3E2E2 /* DesktopCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopCanvas.swift; sourceTree = "<group>"; };
+		F811794DC657C2B15658F4E0 /* DesktopDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopDictation.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		22179EF65DF3AE607CB4407E = {
+			isa = PBXGroup;
+			children = (
+				E84A5DE939EF8C29A099FD72 /* Assets.xcassets */,
+				D3292BB5CF01EFA83778C379 /* App */,
+				B79530250DE38CACBF19C106 /* Viewer */,
+				B4D0DADE025045657BEE95F0 /* Shared */,
+				2EF71071D5EC9B0FB541683E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		2EF71071D5EC9B0FB541683E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E021BB2071C57D392B675D53 /* MacMirroringViewer.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B4D0DADE025045657BEE95F0 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				12660E8B413553C63AFB5267 /* AdaptiveBitrate.swift */,
+				70116BFD8A7EF9A1D87C59D7 /* AudioPacket.swift */,
+				A3E3326BFA9DBB4BE01A8D5A /* FileTransfer.swift */,
+				405D8DDF8884741AD63839E1 /* H264AccessUnit.swift */,
+				9625F548F08CC715E5F05253 /* KeyboardShortcuts.swift */,
+				0D6D90C808E1A3AC44E117CA /* LowBandwidthAudio.swift */,
+				7D0A5F7AD51AEDC742CB65F6 /* StreamDiagnostics.swift */,
+				4BE15302BD64AC368BBE20AF /* TextEntry.swift */,
+				D20C27FD361846BC9FD55BBC /* Wire.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		B79530250DE38CACBF19C106 /* Viewer */ = {
+			isa = PBXGroup;
+			children = (
+				62AB130343F81232E16A53E9 /* DesktopApp.swift */,
+				F27DB93602C13A9DFDF3E2E2 /* DesktopCanvas.swift */,
+				F811794DC657C2B15658F4E0 /* DesktopDictation.swift */,
+				25E34F9166201DEE716AEA6F /* DesktopQRScanner.swift */,
+				C4EFE9B7C3AAF60FDE57ECA6 /* DesktopSession.swift */,
+			);
+			path = Viewer;
+			sourceTree = "<group>";
+		};
+		D3292BB5CF01EFA83778C379 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				BDF45102044C0143DF71C5CD /* DropBoxPanel.swift */,
+				EF88F4214D2BDEA6130C8F0A /* VideoView.swift */,
+			);
+			name = App;
+			path = iOS/App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		58EF038D63AF3632B3409718 /* MacMirroringViewer */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A9C86A86A115C8FB0D42B2D /* Build configuration list for PBXNativeTarget "MacMirroringViewer" */;
+			buildPhases = (
+				B285B7F3061192051AC8023B /* Sources */,
+				D7C1D2F98B6B6CB31BB33132 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MacMirroringViewer;
+			packageProductDependencies = (
+			);
+			productName = MacMirroringViewer;
+			productReference = E021BB2071C57D392B675D53 /* MacMirroringViewer.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AE59B7EFE16BE905EB350E63 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 50805AB311F4F75E3DAB0FDB /* Build configuration list for PBXProject "MacMirroringViewer" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 22179EF65DF3AE607CB4407E;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 2EF71071D5EC9B0FB541683E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				58EF038D63AF3632B3409718 /* MacMirroringViewer */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		D7C1D2F98B6B6CB31BB33132 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16C4BE90FBABC21B9A176592 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B285B7F3061192051AC8023B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				08456F8F73F66F82BB0F247E /* AdaptiveBitrate.swift in Sources */,
+				E33BBE5C371F5F3619CFAC3A /* AudioPacket.swift in Sources */,
+				531EDAF615319FC097DBE074 /* DesktopApp.swift in Sources */,
+				0F02C336DDC3503A99334EC3 /* DesktopCanvas.swift in Sources */,
+				E458699BF2EB5D5726D27F1A /* DesktopDictation.swift in Sources */,
+				CB32DA9A4AEF5A296D69D05D /* DesktopQRScanner.swift in Sources */,
+				2CA0D7C0EB2F6799D35A0866 /* DesktopSession.swift in Sources */,
+				D9500037C5B7AEB87CFF16C5 /* DropBoxPanel.swift in Sources */,
+				9CD398A87F4B2420AE6C85A5 /* FileTransfer.swift in Sources */,
+				EB11E3652EF1DAF2080CBFAD /* H264AccessUnit.swift in Sources */,
+				A8A94E7174862E14D4BB2CC9 /* KeyboardShortcuts.swift in Sources */,
+				3F30AA70A5BD58F881CBF149 /* LowBandwidthAudio.swift in Sources */,
+				948BAC016EB2B964795A89A1 /* StreamDiagnostics.swift in Sources */,
+				481B2A26C3A65B71C47B163C /* TextEntry.swift in Sources */,
+				20EEEF44B20FD96144EF1EF7 /* VideoView.swift in Sources */,
+				4961EB0B105057EC2E1E20E6 /* Wire.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		270E992DB158A9F109728554 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		2717F7B133290432A5587CCD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconMac;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Mac Mirroring";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan a Mac Mirroring pairing QR code.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your paired Mac.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Dictate text to insert into a remote field.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Recognize English dictation on this Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.macmirroring.viewer;
+				PRODUCT_NAME = "Mac Mirroring Viewer";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		72BBB9C43CA29C2751C30312 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		B8794FC15396742D799E3DDB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIconMac;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Mac Mirroring";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan a Mac Mirroring pairing QR code.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your paired Mac.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Dictate text to insert into a remote field.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Recognize English dictation on this Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.macmirroring.viewer;
+				PRODUCT_NAME = "Mac Mirroring Viewer";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		50805AB311F4F75E3DAB0FDB /* Build configuration list for PBXProject "MacMirroringViewer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				72BBB9C43CA29C2751C30312 /* Debug */,
+				270E992DB158A9F109728554 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7A9C86A86A115C8FB0D42B2D /* Build configuration list for PBXNativeTarget "MacMirroringViewer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2717F7B133290432A5587CCD /* Debug */,
+				B8794FC15396742D799E3DDB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AE59B7EFE16BE905EB350E63 /* Project object */;
+}

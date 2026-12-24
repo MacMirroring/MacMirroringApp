@@ -1,0 +1,19 @@
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcresult
+
+dist/
+*.ipa
+*.mobileprovision
+*.p12
+
+_archive/InputLab/build/
+_archive/InputLab/dist/
+
+# Local-only notes and archives
+local-notes/
+_archive/
+diagnostics/

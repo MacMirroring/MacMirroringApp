@@ -1,0 +1,25 @@
+name: MacMirroringViewer
+targets:
+  MacMirroringViewer:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - Viewer
+      - path: Shared
+        excludes: [PencilInput.swift, TouchTrackpad.swift, Assets.xcassets]
+      - iOS/App/VideoView.swift
+      - iOS/App/DropBoxPanel.swift
+      - Shared/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.macmirroring.viewer
+        PRODUCT_NAME: Mac Mirroring Viewer
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Mac Mirroring
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connect to your paired Mac.
+        INFOPLIST_KEY_NSCameraUsageDescription: Scan a Mac Mirroring pairing QR code.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Dictate text to insert into a remote field.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Recognize English dictation on this Mac.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIconMac
+        SWIFT_VERSION: 5.0
