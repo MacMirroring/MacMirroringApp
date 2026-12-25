@@ -104,6 +104,7 @@ Tell the person:
 - Install [Tailscale](https://tailscale.com/download) on both devices and sign in with the same account.
 - On the Mac, click **Pair a Device…**. On the iPhone, open Mac Mirroring and choose **Add Mac › Scan to Add Mac**.
 - The app will stop opening in 7 days if they use a free account.
+- One limit to know: if FileVault is on and your Mac restarts, for example after a power cut, Mac Mirroring can't be reached until you log in on the Mac. If you leave it at home unattended, read [After a restart](README.md#after-a-restart) first.
 
 ## If something goes wrong
 

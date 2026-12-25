@@ -105,6 +105,12 @@ The Android client is in `Android/` and builds with `./gradlew assembleDebug`.
 - `Checks` has self-checks for input, pairing and video.
 - `scripts/` has install and packaging helpers.
 
+## After a restart
+
+If FileVault is on, a restarted Mac stays locked until someone enters the password, and Mac Mirroring can't start before you log in.
+
+To handle this from another computer on the same network, turn on **Remote Login** and **Screen Sharing** beforehand, in **System Settings › General › Sharing**. This needs Apple silicon and macOS 26 or later. After a restart, run `ssh yourname@your-mac-address` and enter your password to unlock the Mac. Tailscale may not be running yet, so use the local address. If Mac Mirroring still isn't reachable, sign in with Apple's Screen Sharing.
+
 ## Privacy
 
 Mac Mirroring collects nothing: no accounts, no tracking, no servers of ours. Your screen, keystrokes, sound and files go only to the devices you pair, over an encrypted connection. The only other thing the Mac app does online is check for updates, which you can turn off.
