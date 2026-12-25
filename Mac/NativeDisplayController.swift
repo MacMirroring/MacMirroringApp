@@ -240,10 +240,12 @@ import Darwin
             log("display \(id) already in \(Self.describe(current))")
             return
         }
+        // The default list leaves out Retina modes, so ask for the full one.
+        let options = [kCGDisplayShowDuplicateLowResolutionModes as String: true] as CFDictionary
         var target: CGDisplayMode?
         while target == nil {
             try checkAlive(session)
-            target = (CGDisplayCopyAllDisplayModes(id, nil) as? [CGDisplayMode])?.first(where: matchesInitialMode)
+            target = (CGDisplayCopyAllDisplayModes(id, options) as? [CGDisplayMode])?.first(where: matchesInitialMode)
             if target != nil { break }
             if ContinuousClock.now >= deadline {
                 log("no requested Retina mode on display \(id), portrait=\(portrait)")
