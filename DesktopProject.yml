@@ -1,21 +1,32 @@
 name: MacMirroringViewer
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.1
 targets:
   MacMirroringViewer:
     type: application
     platform: macOS
     deploymentTarget: "14.0"
+    dependencies:
+      - package: Sparkle
     sources:
-      - Viewer
+      - path: Viewer
+        excludes: [Info.plist]
       - path: Shared
         excludes: [PencilInput.swift, TouchTrackpad.swift, Assets.xcassets]
       - iOS/App/VideoView.swift
       - iOS/App/DropBoxPanel.swift
+      - iOS/App/MacCard.swift
       - Shared/Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.macmirroring.viewer
         PRODUCT_NAME: Mac Mirroring Viewer
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Viewer/Info.plist
+        MARKETING_VERSION: "0.1.2"
+        CURRENT_PROJECT_VERSION: "149"
         INFOPLIST_KEY_CFBundleDisplayName: Mac Mirroring
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connect to your paired Mac.
         INFOPLIST_KEY_NSCameraUsageDescription: Scan a Mac Mirroring pairing QR code.

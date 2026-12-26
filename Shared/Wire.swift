@@ -31,6 +31,22 @@ enum PairingKeychain {
     static func forget(_ account: String) { SecItemDelete(query(account) as CFDictionary) }
 }
 
+/// Packet 123: files being dragged on the Mac, or no items once the drag is over.
+struct RemoteDrag: Codable, Equatable {
+    struct Item: Codable, Equatable {
+        var name: String
+        var folder: Bool
+        var size: Int64
+    }
+    var id: UUID
+    var items: [Item]
+}
+/// Packet 125: the viewer asks for one of those items. A folder arrives zipped.
+struct RemoteDragFetch: Codable {
+    var id: UUID
+    var index: Int
+}
+
 // Host cursor artwork, logical dimensions, and hotspot.
 struct NativeCursor: Codable {
     var png: Data

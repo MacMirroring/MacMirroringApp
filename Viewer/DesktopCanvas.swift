@@ -39,15 +39,75 @@ final class DesktopCanvas: RemoteVideoView {
     private var swipeStartTime: TimeInterval = 0
     private var rejectSwipeUntilLift = false
     private var suppressFingerScroll = false
+    /// Fingers on the trackpad now.
+    private var fingers = 0 {
+        didSet {
+            guard fingers != oldValue else { return }
+            if fingers == 3 { freezePointer(true) } else if fingers == 0 { freezePointer(false) }
+        }
+    }
+    /// Horizontal finger travel of the Spaces swipe being played on the Mac.
+    private var liveSwipe: Double?
+    private var pointerFrozen = false
+    private var thaw: DispatchWorkItem?
+    /// Three-finger drag would otherwise move this Mac's pointer during a swipe.
+    private func freezePointer(_ freeze: Bool) {
+        thaw?.cancel(); thaw = nil
+        guard freeze != pointerFrozen else { return }
+        pointerFrozen = freeze
+        // A locked pointer is already held still.
+        if monitor == nil { CGAssociateMouseAndMouseCursorPosition(freeze ? 0 : 1) }
+        guard freeze else { return }
+        // Never leave the pointer stuck if the lift is missed.
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.resetTrackpadSwipe() } }
+        thaw = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: work)
+    }
+    private func sendLiveSwipe(_ phase: Int) {
+        guard let liveSwipe else { return }
+        // About two thirds of the trackpad crosses one Space.
+        session?.input(RemoteInput(kind: "dockSwipe", x: liveSwipe * 1.5, code: phase))
+        if phase == 4 || phase == 8 { self.liveSwipe = nil }
+    }
+    /// macOS turns three fingers into a mouse drag; that press is kept from the remote Mac.
+    private var swallowingPress = false
+    private func swallows(_ event: NSEvent) -> Bool {
+        switch event.type {
+        case .leftMouseDown: swallowingPress = fingers == 3 && session?.threeFingerSwipes == true
+        case .leftMouseDragged: break
+        case .leftMouseUp:
+            defer { swallowingPress = false }
+            return swallowingPress
+        default: return false
+        }
+        return swallowingPress
+    }
     private var previousContentAspectRatio: NSSize?
     private var fittedRatio: CGFloat?
     private var lastCaptureEscape: TimeInterval?
     private var swallowEscapeRelease = false
+    private var cursor = NSCursor.arrow
     override var acceptsFirstResponder: Bool { true }
     override var isFlipped: Bool { true }
 
+    func setRemoteCursor(_ data: Data) {
+        guard let next = remoteCursor(from: data) else { return }
+        cursor = next
+        capturedPointer.image = next.image
+        if monitor != nil { updateCapturedPointer(); return }
+        window?.invalidateCursorRects(for: self)
+        guard let window, window.isKeyWindow else { return }
+        let location = window.mouseLocationOutsideOfEventStream
+        if contentRect.contains(convert(location, from: nil)),
+           window.contentView?.hitTest(location) === self { next.set() }
+    }
+    override func resetCursorRects() {
+        addCursorRect(contentRect.intersection(bounds), cursor: cursor)
+    }
+
     override func layout() {
         super.layout()
+        window?.invalidateCursorRects(for: self)
         if monitor != nil { updateCapturedPointer() }
     }
     override func configure(_ data: Data) {
@@ -115,6 +175,7 @@ final class DesktopCanvas: RemoteVideoView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         allowedTouchTypes = [.indirect]
+        registerForDraggedTypes([.fileURL] + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) })
         window?.acceptsMouseMovedEvents = true
         window?.makeFirstResponder(self)
         if format != nil { fitWindowToVideo() }
@@ -147,6 +208,7 @@ final class DesktopCanvas: RemoteVideoView {
     }
     override func resignFirstResponder() -> Bool { stopCapture(); return super.resignFirstResponder() }
     private func handleCaptured(_ event: NSEvent) {
+        if swallows(event) { return }
         switch event.type {
         case .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged:
             let rect = contentRect
@@ -175,7 +237,7 @@ final class DesktopCanvas: RemoteVideoView {
         session?.input(RemoteInput(kind: "move", x: lastPosition.x, y: lastPosition.y, modifiers: modifiers))
     }
     private func updateCapturedPointer() {
-        let rect = contentRect, arrow = NSCursor.arrow
+        let rect = contentRect, arrow = cursor
         capturedPointer.frame = CGRect(
             origin: CGPoint(x: rect.minX + lastPosition.x * rect.width - arrow.hotSpot.x,
                             y: rect.minY + lastPosition.y * rect.height - arrow.hotSpot.y),
@@ -189,21 +251,93 @@ final class DesktopCanvas: RemoteVideoView {
         session?.input(RemoteInput(kind: "button", code: event.buttonNumber + 1, down: down, modifiers: flags(event)))
     }
     override func mouseMoved(with event: NSEvent) { move(event) }
-    override func mouseDragged(with event: NSEvent) { move(event) }
+    override func mouseDragged(with event: NSEvent) {
+        if swallows(event) { return }
+        if !carryOut(event) { move(event) }
+    }
+    /// Turns a drag of remote files into a drag on this Mac once it reaches the edge.
+    private func carryOut(_ event: NSEvent) -> Bool {
+        guard let session, session.remoteDrag != nil, let window else { return false }
+        let point = convert(event.locationInWindow, from: nil)
+        guard dragLeavesViewer(point, video: contentRect.intersection(bounds), bounds: bounds,
+                               fullScreen: window.styleMask.contains(.fullScreen)),
+              let drag = session.takeRemoteDrag() else { return false }
+        beginDraggingSession(with: drag.draggingItems(at: point), event: event, source: self)
+        return true
+    }
     override func rightMouseDragged(with event: NSEvent) { move(event) }
     override func otherMouseDragged(with event: NSEvent) { move(event) }
-    override func mouseDown(with event: NSEvent) { button(event, down: true) }
-    override func mouseUp(with event: NSEvent) { button(event, down: false) }
+    override func mouseDown(with event: NSEvent) {
+        if swallows(event) { return }
+        session?.forgetRemoteDrag(); button(event, down: true)
+    }
+    override func mouseUp(with event: NSEvent) {
+        if swallows(event) { return }
+        session?.forgetRemoteDrag(); button(event, down: false)
+    }
     override func rightMouseDown(with event: NSEvent) { button(event, down: true) }
     override func rightMouseUp(with event: NSEvent) { button(event, down: false) }
     override func otherMouseDown(with event: NSEvent) { button(event, down: true) }
     override func otherMouseUp(with event: NSEvent) { button(event, down: false) }
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { dragOver(sender) }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { dragOver(sender) }
+    private func dragOver(_ sender: NSDraggingInfo) -> NSDragOperation {
+        // Files carried out of this window are not dropped back into it.
+        guard sender.draggingSource as? DesktopCanvas !== self, let session, session.canUpload, monitor == nil,
+              let point = normalizedDropPoint(convert(sender.draggingLocation, from: nil), in: contentRect) else { return [] }
+        // The remote pointer follows the drag so the drop target is visible.
+        session.input(RemoteInput(kind: "move", x: point.x, y: point.y))
+        return .copy
+    }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard sender.draggingSource as? DesktopCanvas !== self, let session,
+              let point = normalizedDropPoint(convert(sender.draggingLocation, from: nil), in: contentRect) else { return false }
+        let board = sender.draggingPasteboard
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ViewerDrop-" + UUID().uuidString, isDirectory: true)
+        guard (try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)) != nil else { return false }
+        let files = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        if !files.isEmpty {
+            // Screenshot thumbnails delete their file soon after the drag, so work from a copy.
+            let copies = files.enumerated().compactMap { index, file -> URL? in
+                let folder = directory.appendingPathComponent("\(index)", isDirectory: true)
+                let copy = folder.appendingPathComponent(file.lastPathComponent)
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                return (try? FileManager.default.copyItem(at: file, to: copy)) == nil ? nil : copy
+            }
+            guard copies.count == files.count else {
+                try? FileManager.default.removeItem(at: directory)
+                session.notice = "Could not read the dropped file."; return false
+            }
+            session.drop(copies, at: point, removing: directory)
+            return true
+        }
+        let promises = board.readObjects(forClasses: [NSFilePromiseReceiver.self]) as? [NSFilePromiseReceiver] ?? []
+        guard !promises.isEmpty else { try? FileManager.default.removeItem(at: directory); return false }
+        let expected = promises.reduce(0) { $0 + max(1, $1.fileTypes.count) }
+        var received: [URL] = [], finished = 0
+        for promise in promises {
+            promise.receivePromisedFiles(atDestination: directory, options: [:], operationQueue: .main) { url, error in
+                MainActor.assumeIsolated {
+                    finished += 1
+                    if error == nil { received.append(url) }
+                    guard finished == expected else { return }
+                    if received.isEmpty {
+                        try? FileManager.default.removeItem(at: directory)
+                        session.notice = "Could not read the dropped file."
+                    } else { session.drop(received, at: point, removing: directory) }
+                }
+            }
+        }
+        return true
+    }
     override func touchesBegan(with event: NSEvent) { trackTouches(event, beginning: true) }
     override func touchesMoved(with event: NSEvent) { trackTouches(event) }
     override func touchesEnded(with event: NSEvent) { trackTouches(event) }
     override func touchesCancelled(with event: NSEvent) { resetTrackpadSwipe() }
 
     private func resetTrackpadSwipe() {
+        sendLiveSwipe(8)
+        fingers = 0
         swipeStart = nil; swipeEnd = nil
         rejectSwipeUntilLift = false; suppressFingerScroll = false
     }
@@ -213,7 +347,9 @@ final class DesktopCanvas: RemoteVideoView {
             resetTrackpadSwipe(); return
         }
         let touches = event.touches(matching: .touching, in: self).filter { $0.type == .indirect }
+        fingers = touches.count
         if touches.count > 3 || (beginning && swipeStart != nil) {
+            sendLiveSwipe(8)
             rejectSwipeUntilLift = true
             swipeStart = nil; swipeEnd = nil
         } else if !rejectSwipeUntilLift && touches.count == 3 {
@@ -226,9 +362,19 @@ final class DesktopCanvas: RemoteVideoView {
             }
             swipeEnd = centroid
             suppressFingerScroll = true
+            if let start = swipeStart, session.canDockSwipe {
+                let x = centroid.x - start.x, y = centroid.y - start.y
+                if liveSwipe != nil {
+                    liveSwipe = x; sendLiveSwipe(2)
+                } else if abs(x) >= 0.025, abs(x) > 1.3 * abs(y) {
+                    liveSwipe = x; sendLiveSwipe(1)
+                }
+            }
         } else if let start = swipeStart, let end = swipeEnd, touches.count < 3 {
             swipeStart = nil; swipeEnd = nil; rejectSwipeUntilLift = true
-            if event.timestamp - swipeStartTime <= 0.9, let direction = RemoteTrackpadSwipe(from: start, to: end) {
+            if liveSwipe != nil {
+                sendLiveSwipe(4)
+            } else if event.timestamp - swipeStartTime <= 0.9, let direction = RemoteTrackpadSwipe(from: start, to: end) {
                 session.trackpadSwipe(direction)
             }
         }
@@ -314,6 +460,12 @@ final class DesktopCanvas: RemoteVideoView {
     func screenshotWindow() {
         let x = min(1, max(0, lastPosition.x)), y = min(1, max(0, lastPosition.y))
         if let data = try? JSONEncoder().encode(RemoteInput(kind: "move", x: x, y: y)) { session?.send(114, data) }
+    }
+}
+
+extension DesktopCanvas: NSDraggingSource {
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .outsideApplication ? .copy : []
     }
 }
 

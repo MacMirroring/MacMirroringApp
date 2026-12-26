@@ -25,7 +25,7 @@ enum RemoteTrackpadSwipe {
 @MainActor final class DesktopSession: ObservableObject {
     @Published var devices = (UserDefaults.standard.data(forKey: "Hosts")
         .flatMap { try? JSONDecoder().decode([DesktopDevice].self, from: $0) }) ?? []
-    @Published var online: [String: Bool] = [:]
+    @Published var availability: [String: MacAvailability] = [:]
     @Published var status = "Ready"
     @Published var device: DesktopDevice?
     @Published var connected = false
@@ -38,6 +38,14 @@ enum RemoteTrackpadSwipe {
     @Published var files = false
     @Published var canUpload = false
     @Published var clipboard = false
+    @Published var canPasteDrops = false
+    /// The Mac can play Spaces swipes as the fingers move.
+    var canDockSwipe = false
+    /// Newest last; the tray shows at most five.
+    @Published var received: [URL] = []
+    /// Files being dragged on the remote Mac right now, ready to be carried out of the viewer.
+    private(set) var remoteDrag: RemoteDragOut?
+    private var fetching: RemoteDragOut?
     @Published var notice = ""
     @Published var textFocus: RemoteTextFocus?
     @Published var optimized = UserDefaults.standard.bool(forKey: "Optimized") {
@@ -73,9 +81,11 @@ enum RemoteTrackpadSwipe {
     private var generation = UUID()
     private var heartbeat: Task<Void, Never>?
     private var format: Data?
+    private var cursorData: Data?
     weak var canvas: DesktopCanvas? {
         didSet {
             if let format { canvas?.configure(format) }
+            if let cursorData { canvas?.setRemoteCursor(cursorData) }
             canvas?.onNeedKeyframe = { [weak self] in self?.send(81) }
             canvas?.requestSyncFrame()
         }
@@ -107,8 +117,9 @@ enum RemoteTrackpadSwipe {
             if device == nil {
                 for host in devices {
                     guard !Task.isCancelled else { return }
-                    guard let code = PairingKeychain.read(host.id) else { online[host.id] = false; continue }
-                    online[host.id] = await HostAvailabilityProbe.check(host: host.address, code: code, port: host.port)
+                    guard let code = PairingKeychain.read(host.id) else { availability[host.id] = .pairingRequired; continue }
+                    let found = await HostAvailabilityProbe.check(host: host.address, code: code, port: host.port)
+                    availability[host.id] = found ? .available : .unreachable
                 }
             }
             do { try await Task.sleep(for: .seconds(5)) } catch { return }
@@ -194,7 +205,16 @@ enum RemoteTrackpadSwipe {
                     if let encoded = try? JSONEncoder().encode(reply) { transport?.send(24, encoded) }
                     if reply.state == "complete" || reply.state == "error" {
                         DispatchQueue.main.async {
-                            if self?.generation == token { self?.notice = reply.message }
+                            guard let self, self.generation == token else { return }
+                            if reply.state == "complete", let drag = self.fetching {
+                                self.fetching = nil
+                                drag.received(self.incoming.appendingPathComponent(reply.message))
+                                return
+                            }
+                            self.notice = reply.message
+                            if reply.state == "complete" {
+                                self.received = Array((self.received + [self.incoming.appendingPathComponent(reply.message)]).suffix(5))
+                            }
                         }
                     }
                 }
@@ -216,9 +236,12 @@ enum RemoteTrackpadSwipe {
                     self.clipboard = metadata["clipboard"] == "text-v1"
                     self.files = metadata["files"] == "files-v1"
                     self.canUpload = metadata["fileUpload"] == "v1"
+                    self.canPasteDrops = metadata["dropPaste"] == "v1"
+                    self.canDockSwipe = metadata["dockSwipe"] == "v1"
                     if let link = self.link { self.upload.bind(link) }
                     self.send(9, Data([self.shareClipboard ? 1 : 0]))
                     self.send(93, Data([1]))
+                    self.send(122, Data([1]))
                     if let nonce = metadata["audioLaneNonce"] { self.openAudio(host, secret, nonce, token) }
                     self.startHeartbeat()
                 } else { self.receive(type, data) }
@@ -235,6 +258,19 @@ enum RemoteTrackpadSwipe {
         let decoder = JSONDecoder()
         switch type {
         case 1: format = data; canvas?.configure(data)
+        case 123 where data.count <= 65_536:
+            guard let drag = try? decoder.decode(RemoteDrag.self, from: data), !drag.items.isEmpty else { return }
+            remoteDrag = RemoteDragOut(drag) { [weak self] owner, index in
+                guard let self, let request = try? JSONEncoder().encode(RemoteDragFetch(id: owner.drag.id, index: index)) else { return }
+                self.fetching = owner
+                self.send(125, request)
+            }
+            remoteDrag?.prefetch()
+        case 126 where data.count <= 4096:
+            notice = String(decoding: data, as: UTF8.self)
+            let drag = fetching; fetching = nil
+            drag?.failed(notice)
+        case 12: cursorData = data; canvas?.setRemoteCursor(data)
         case 10 where clipboard && data.count <= 1_048_576:
             if let text = String(data: data, encoding: .utf8) {
                 NSPasteboard.general.clearContents()
@@ -297,6 +333,35 @@ enum RemoteTrackpadSwipe {
         input(RemoteInput(kind: "key", code: code, down: true, modifiers: flags))
         input(RemoteInput(kind: "key", code: code, modifiers: flags))
         if let modifier { input(RemoteInput(kind: "key", code: modifier)) }
+    }
+    /// Clicks where the files were dropped so that app has focus, then has the Mac paste them there.
+    func drop(_ urls: [URL], at point: CGPoint, removing directory: URL) {
+        guard connected, canUpload, !upload.busy, !upload.preparing else {
+            try? FileManager.default.removeItem(at: directory)
+            notice = connected && canUpload ? "Wait for the current transfer to finish." : "This Mac cannot receive files."
+            return
+        }
+        if canPasteDrops {
+            input(RemoteInput(kind: "move", x: point.x, y: point.y))
+            input(RemoteInput(kind: "button", code: 1, down: true))
+            input(RemoteInput(kind: "button", code: 1))
+        }
+        guard upload.sendFiles(urls, paste: canPasteDrops, removing: directory) else { return }
+        notice = "Sending…"
+        let token = generation
+        Task { [weak self] in
+            while self?.upload.busy == true { try? await Task.sleep(for: .milliseconds(100)) }
+            guard let self, self.generation == token else { return }
+            self.notice = self.upload.message
+        }
+    }
+    func forgetRemoteDrag() { remoteDrag = nil }
+    /// Cancels the drag on the remote Mac, which this Mac now carries.
+    func takeRemoteDrag() -> RemoteDragOut? {
+        guard let drag = remoteDrag else { return nil }
+        remoteDrag = nil
+        send(124)
+        return drag
     }
     func sendClipboard() {
         guard let text = NSPasteboard.general.string(forType: .string), text.utf8.count <= 1_048_576 else { return }
@@ -383,7 +448,7 @@ enum RemoteTrackpadSwipe {
         requestedWorkspace = nil; details = nil; performance = nil; playback = nil; latency = nil
         path = ""; throughput = ""; audioCapture = nil; localPerformance = nil; lastSample = nil; lastBatteryData = nil
         files = false; canUpload = false; clipboard = false; locked = false
-        format = nil; textFocus = nil; notice = ""
+        format = nil; remoteDrag = nil; fetching = nil; received = []; cursorData = nil; canPasteDrops = false; canDockSwipe = false; textFocus = nil; notice = ""
         status = "Disconnected"
     }
 }

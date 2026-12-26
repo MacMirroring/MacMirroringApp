@@ -3,14 +3,20 @@ import PhotosUI
 import Vision
 
 @main struct DesktopApp: App {
+    private let updater = ViewerUpdater()
     var body: some Scene {
         Window("Mac Mirroring", id: "viewer") {
-            DesktopHome().frame(minWidth: 560, minHeight: 400)
+            DesktopHome(updater: updater).frame(minWidth: 560, minHeight: 400)
+                .task { updater.start() }
         }.defaultSize(width: 1040, height: 720)
+            .commands {
+                CommandGroup(after: .appInfo) { Button("Check for Updates…") { updater.check() } }
+            }
     }
 }
 
 struct DesktopHome: View {
+    let updater: ViewerUpdater
     @StateObject private var session = DesktopSession()
     @State private var add = false
     @State private var scanCamera = false
@@ -28,22 +34,30 @@ struct DesktopHome: View {
     @State private var draft = ""
     @State private var textTarget: String?
     @State private var qrError = ""
+    @AppStorage("UnlockHintShown") private var hintsShown = 0
+    @AppStorage("UnlockHintNever") private var hintNever = false
+    @State private var hinting = false
+    @State private var offerNever = false
 
     var body: some View {
         Group {
             if session.connected {
                 DesktopSurface(session: session)
                     .overlay(alignment: .topTrailing) { if controls { toolbar.padding() } }
+                    .overlay { if session.locked && hinting { UnlockHint() } }
                     .overlay(alignment: .top) {
-                        if session.locked {
-                            Label("Press Esc twice to unlock pointer", systemImage: "lock.fill")
-                                .font(.callout)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 7)
-                                .background(.regularMaterial, in: Capsule())
-                                .padding(.top)
-                                .allowsHitTesting(false)
+                        if offerNever {
+                            Button("Don't show the unlock message again") { hintNever = true; offerNever = false }
+                                .buttonStyle(.bordered).controlSize(.large)
+                                .background(.regularMaterial, in: Capsule()).padding(.top)
+                                .task {
+                                    do { try await Task.sleep(for: .seconds(8)) } catch { return }
+                                    offerNever = false
+                                }
                         }
+                    }
+                    .overlay(alignment: .bottomLeading) {
+                        if !session.received.isEmpty && !session.locked { ReceivedTray(session: session) }
                     }
                     .overlay(alignment: .bottomTrailing) {
                         if !session.notice.isEmpty {
@@ -57,6 +71,7 @@ struct DesktopHome: View {
                     }
             } else { home }
         }
+        .background(WindowChrome(home: !session.connected))
         .task { await session.poll() }
         .onDisappear { session.disconnect() }
         .onReceive(NotificationCenter.default.publisher(for: .desktopControls)) { _ in controls.toggle() }
@@ -83,7 +98,19 @@ struct DesktopHome: View {
                 }
             }.padding(20).frame(width: 420)
         }
+        .onChange(of: session.locked) { _, locked in
+            if locked {
+                offerNever = false
+                hinting = !hintNever && hintsShown < 3
+                if hinting { hintsShown += 1 }
+            } else {
+                // The pointer is free only now, so this is when the choice can be clicked.
+                offerNever = hinting && !hintNever
+                hinting = false
+            }
+        }
         .onChange(of: session.connected) { _, connected in
+            updater.inSession = connected
             if connected { controls = true }
             else { inspector = false; dropBox = false; textPanel = false }
         }
@@ -104,53 +131,121 @@ struct DesktopHome: View {
 
     private var home: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                HStack {
-                    Text("Mac Mirroring").font(.largeTitle.bold())
-                    Spacer()
-                    Button("Add Mac", systemImage: "plus") {
-                        address = ""; code = ""; qrError = ""; scanCamera = false; add = true
-                    }.buttonStyle(.borderedProminent)
-                }
-                if session.devices.isEmpty {
-                    ContentUnavailableView("Add your Mac", systemImage: "desktopcomputer",
-                                           description: Text("Scan its pairing QR code or enter its address and pairing code."))
-                } else {
-                    Text("Saved Macs").font(.headline)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 215), spacing: 14)], spacing: 14) {
-                        ForEach(session.devices) { mac in card(mac) }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Your Macs").font(.system(size: 40, weight: .bold)).tracking(-0.8)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Choose a Mac to connect.").font(.system(size: 17)).foregroundStyle(.white.opacity(0.72))
                     }
+                    Spacer()
+                    Button { addMac() } label: { circle("plus") }
+                        .buttonStyle(.plain).disabled(session.device != nil)
+                        .help("Add Mac").accessibilityLabel("Add Mac")
                 }
-                HStack {
-                    Text(session.status).foregroundStyle(.secondary)
-                    if session.device != nil { Button("Cancel") { session.disconnect() } }
+                if homeDevices.isEmpty {
+                    ContentUnavailableView {
+                        Label("Your Mac, on this Mac", systemImage: "macstudio")
+                    } description: {
+                        Text("Add your Mac to get started. Your connection is saved for next time.")
+                    } actions: {
+                        Button("Add Mac", systemImage: "plus") { addMac() }
+                            .buttonStyle(.borderedProminent).controlSize(.large)
+                    }.frame(minHeight: 320)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 280, maximum: 380), spacing: 28)], alignment: .leading, spacing: 28) {
+                        ForEach(homeDevices) { mac in card(mac) }
+                    }.padding(.top, 36)
                 }
-            }.padding(28)
+                if session.device == nil && !["Ready", "Disconnected"].contains(session.status) {
+                    Label(session.status, systemImage: "info.circle")
+                        .font(.callout).foregroundStyle(.white.opacity(0.62)).textSelection(.enabled)
+                        .padding(.top, 28)
+                }
+            }
+            .padding(.horizontal, 40).padding(.top, 12).padding(.bottom, 40)
+            .frame(maxWidth: 1240, alignment: .leading).frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !homeDevices.isEmpty {
+                Text("Click + to pair another Mac.")
+                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.62))
+                    .frame(maxWidth: .infinity).padding(.vertical, 14).background(Color.black)
+            }
+        }
+        .background(Color.black.ignoresSafeArea())
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// Includes a Mac that is still pairing, so it has a card to show progress on.
+    private var homeDevices: [DesktopDevice] {
+        guard let pending = session.device, !session.devices.contains(where: { $0.id == pending.id }) else { return session.devices }
+        return session.devices + [pending]
+    }
+
+    private func addMac() { address = ""; code = ""; qrError = ""; scanCamera = false; add = true }
+
+    private func circle(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+            .frame(width: 40, height: 40)
+            .background(.white.opacity(0.12), in: Circle())
+            .overlay(Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+            .contentShape(Circle())
     }
 
     private func card(_ mac: DesktopDevice) -> some View {
-        HStack(spacing: 10) {
-            Button {
-                session.connect(mac)
-            } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: "macstudio").font(.largeTitle)
-                    Text(mac.name).font(.headline).lineLimit(1)
-                    HStack(spacing: 5) {
-                        let isOnline = session.online[mac.id]
-                        Circle().fill(isOnline == true ? Color.green : isOnline == false ? .red : .gray).frame(width: 7, height: 7)
-                        Text(session.device?.id == mac.id ? "Connecting…" : isOnline == true ? "Online" : isOnline == false ? "Unreachable" : "Checking…")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }.buttonStyle(.plain).disabled(session.device != nil)
-            Menu {
-                Button("Rename") { name = mac.name; rename = mac }
-                Button("Restart Helper") { restarting = mac }
-                Button("Forget Mac", role: .destructive) { session.forget(mac) }
-            } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).fixedSize()
-        }.padding(14).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        let availability = session.availability[mac.id] ?? .checking
+        let name = mac.name == mac.address ? "Mac" : mac.name
+        let connecting = session.device?.id == mac.id
+        return VStack(alignment: .leading, spacing: 18) {
+            Button { session.connect(mac) } label: {
+                VStack(alignment: .leading, spacing: 18) {
+                    HomeMacPreview(availability: availability)
+                    HStack(spacing: 14) {
+                        Image(systemName: HomeMacPreview.symbol(for: name))
+                            .font(.system(size: 26)).foregroundStyle(.white.opacity(0.84))
+                            .frame(width: 40, height: 30).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(name).font(.system(size: 20, weight: .semibold)).lineLimit(1)
+                            HStack(spacing: 8) {
+                                Circle().fill(HomeMacPreview.dotColor(availability)).frame(width: 9, height: 9)
+                                Text(HomeMacPreview.statusLine(availability, address: mac.address))
+                                    .lineLimit(1).minimumScaleFactor(0.8)
+                            }.font(.system(size: 14)).foregroundStyle(.white.opacity(0.72))
+                        }
+                    }.padding(.leading, 8).padding(.trailing, 52)
+                }.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(session.device != nil)
+            .accessibilityLabel("Connect to \(name)")
+            .contextMenu { if !connecting { macOptions(mac) } }
+            if connecting {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text(session.status)
+                    Spacer()
+                    Button("Cancel") { session.disconnect() }
+                }.font(.system(size: 13)).foregroundStyle(.white.opacity(0.62)).padding(.horizontal, 8)
+            }
+        }
+        .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 20)
+        .overlay(alignment: .bottomTrailing) {
+            if !connecting {
+                Menu { macOptions(mac) } label: { circle("ellipsis") }
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+                    .accessibilityLabel("Options for \(name)")
+                    .padding(.bottom, 22).padding(.trailing, 20)
+            }
+        }
+        .modifier(HomeGlassCard(online: availability != .unreachable && availability != .pairingRequired))
+    }
+
+    @ViewBuilder private func macOptions(_ mac: DesktopDevice) -> some View {
+        Button("Restart Helper", systemImage: "arrow.clockwise") { restarting = mac }
+        Divider()
+        Button("Rename", systemImage: "pencil") { name = mac.name; rename = mac }
+        Button("Forget Mac", systemImage: "trash", role: .destructive) { session.forget(mac) }
     }
 
     private var pairing: some View {
@@ -269,6 +364,83 @@ struct DesktopHome: View {
             return fields.keys.sorted().map { "\($0)  \(fields[$0] ?? "")" }
         }
         return lines(session.details) + lines(session.performance) + lines(session.localPerformance) + lines(session.audioCapture) + lines(session.playback)
+    }
+}
+
+/// Centered for a few seconds after locking, then a small reminder at the top.
+struct UnlockHint: View {
+    @State private var prominent = true
+    var body: some View {
+        VStack {
+            if prominent { Spacer() }
+            VStack(spacing: 10) {
+                if prominent {
+                    Label("Pointer locked", systemImage: "lock.fill").font(.title3.bold())
+                }
+                HStack(spacing: 6) {
+                    Text("Double-press")
+                    key; key
+                    Text("to unlock")
+                }.font(prominent ? .title2 : .callout)
+            }
+            .padding(.horizontal, prominent ? 28 : 12)
+            .padding(.vertical, prominent ? 20 : 7)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: prominent ? 18 : 14))
+            .padding(.top)
+            Spacer()
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Pointer locked. Press Escape twice to unlock.")
+        .task {
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            withAnimation { prominent = false }
+        }
+    }
+    private var key: some View {
+        Text("esc").font((prominent ? Font.body : Font.caption).weight(.semibold).monospaced())
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(.background, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.secondary))
+    }
+}
+
+/// Lets the black home screen run under the title bar, and puts the bar back for a session.
+private struct WindowChrome: NSViewRepresentable {
+    var home: Bool
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async {
+            guard let window = view.window else { return }
+            window.titlebarAppearsTransparent = home
+            window.titleVisibility = home ? .hidden : .visible
+            window.backgroundColor = home ? .black : .windowBackgroundColor
+            window.appearance = home ? NSAppearance(named: .darkAqua) : nil
+        }
+    }
+}
+
+/// Files the remote Mac sent, ready to drag into any app.
+private struct ReceivedTray: View {
+    @ObservedObject var session: DesktopSession
+    var body: some View {
+        HStack(spacing: 14) {
+            ForEach(session.received, id: \.self) { url in
+                VStack(spacing: 4) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 48, height: 48)
+                    Text(url.lastPathComponent).font(.caption).lineLimit(1).truncationMode(.middle).frame(width: 90)
+                }
+                .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+                .onTapGesture(count: 2) { NSWorkspace.shared.open(url) }
+                .help("Drag into any app, or double-click to open")
+                .contextMenu { Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
+            }
+            Button { session.received = [] } label: { Image(systemName: "xmark.circle.fill") }
+                .buttonStyle(.plain).accessibilityLabel("Clear received files")
+        }
+        .padding(12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding()
     }
 }
 

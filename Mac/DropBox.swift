@@ -88,7 +88,7 @@ import CryptoKit
             }
         }
     }
-    func drop(_ urls: [URL]) -> Bool {
+    func drop(_ urls: [URL], finished: ((String?) -> Void)? = nil) -> Bool {
         guard link != nil, !transferring, !urls.isEmpty else { return false }
         transferring = true; let token = generation
         task = Task {
@@ -127,7 +127,9 @@ import CryptoKit
                     try await send(23, JSONEncoder().encode(FileFinish(id: id, sha256: digest)), expecting: "complete")
                     message = "Saved \(url.lastPathComponent) on the connected device"; progress = 1
                 }
+                finished?(nil)
             } catch {
+                finished?(error.localizedDescription)
                 guard generation == token else { return }
                 if let link { RemoteLink.queue.async { link.send(25, Data()) } }
                 message = error is CancellationError ? "Transfer cancelled" : error.localizedDescription
@@ -154,5 +156,58 @@ private struct DropBoxView: View {
         }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(targeted ? Color.accentColor.opacity(0.14) : Color(nsColor: .windowBackgroundColor))
         .dropDestination(for: URL.self) { urls, _ in controller.drop(urls) } isTargeted: { targeted = $0 }
+    }
+}
+
+/// Notices files being dragged on this Mac with the remote pointer, so the viewer can carry them out.
+/// Only items from the latest drag can be asked for.
+@MainActor final class DragOutWatcher {
+    private let board = NSPasteboard(name: .drag)
+    private var task: Task<Void, Never>?
+    private var id = UUID()
+    private var urls: [URL] = []
+
+    func buttonDown(report: @escaping (RemoteDrag) -> Void) {
+        task?.cancel()
+        let before = board.changeCount
+        task = Task { [weak self] in
+            // A drag starts within moments of the press moving; give up after two minutes.
+            for _ in 0..<2400 {
+                do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                guard let self else { return }
+                guard self.board.changeCount != before else { continue }
+                let found = self.board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+                guard !found.isEmpty, found.count <= 100 else { continue }
+                self.id = UUID(); self.urls = found
+                report(RemoteDrag(id: self.id, items: found.map(Self.item)))
+                return
+            }
+        }
+    }
+    func buttonUp() { task?.cancel(); task = nil }
+    func reset() { buttonUp(); urls = [] }
+
+    private static func item(_ url: URL) -> RemoteDrag.Item {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+        return RemoteDrag.Item(name: url.lastPathComponent, folder: values?.isDirectory == true,
+                               size: Int64(values?.fileSize ?? 0))
+    }
+
+    /// The file to send for an item. Folders are zipped into a temporary directory the caller removes.
+    func file(for fetch: RemoteDragFetch) async -> (url: URL, temporary: URL?)? {
+        guard fetch.id == id, urls.indices.contains(fetch.index) else { return nil }
+        let source = urls[fetch.index]
+        guard Self.item(source).folder else { return (source, nil) }
+        return await Task.detached(priority: .userInitiated) {
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("DragOut-" + UUID().uuidString, isDirectory: true)
+            guard (try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)) != nil else { return nil }
+            let zip = directory.appendingPathComponent(source.lastPathComponent + ".zip")
+            let tool = Process()
+            tool.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            tool.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", source.path, zip.path]
+            do { try tool.run(); tool.waitUntilExit() } catch { try? FileManager.default.removeItem(at: directory); return nil }
+            guard tool.terminationStatus == 0 else { try? FileManager.default.removeItem(at: directory); return nil }
+            return (zip, directory)
+        }.value
     }
 }

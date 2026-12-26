@@ -948,6 +948,9 @@ private struct HostMenu: View {
     private let textBridge = FocusedTextBridge()
     private var audioMute: LocalAudioMute?
     private let dropBox = DropBoxController()
+    private let dragOut = DragOutWatcher()
+    /// Set once this session's client says it can carry dragged files out (the Mac viewer).
+    private var dragOutEnabled = false
     var canShowDropBox: Bool { link != nil && capture != nil }
     func showDropBox() { if let link { dropBox.show(link: link, displayID: selectedDisplayID) } }
     private struct FinderSendResult: Codable { var ok: Bool; var message: String }
@@ -1043,6 +1046,38 @@ private struct HostMenu: View {
                     if let payload { RemoteLink.queue.async { link.send(121, payload) } }
                 }
                 try? await Task.sleep(for: .milliseconds(400))
+            }
+        }
+    }
+
+    private func watchDrag(_ event: RemoteInput, link: RemoteLink) {
+        guard dragOutEnabled else { return }
+        if event.kind == "release" || (event.kind == "button" && event.code == 1 && !event.down) {
+            dragOut.buttonUp()
+        } else if event.kind == "button", event.code == 1 {
+            dragOut.buttonDown { [weak self, weak link] drag in
+                guard let self, let link, self.link === link, let data = try? JSONEncoder().encode(drag) else { return }
+                RemoteLink.queue.async { link.send(123, data) }
+            }
+        }
+    }
+
+    /// Sends one dragged item through the Drop Box transfer; packet 126 says why if it cannot.
+    private func sendDragged(_ fetch: RemoteDragFetch, to link: RemoteLink) {
+        let token = generation
+        Task { [weak self, weak link] in
+            guard let self, let link else { return }
+            let found = await self.dragOut.file(for: fetch)
+            guard self.generation == token, self.link === link else { return }
+            let fail: (String) -> Void = { message in
+                HostLog.write("Drag out: failed: \(message)")
+                RemoteLink.queue.async { link.send(126, Data(message.utf8)) }
+            }
+            guard let found else { fail("That item is no longer available."); return }
+            let cleanUp = { if let folder = found.temporary { try? FileManager.default.removeItem(at: folder) } }
+            self.dropBox.attach(link: link)
+            guard self.dropBox.drop([found.url], finished: { error in cleanUp(); if let error { fail(error) } }) else {
+                cleanUp(); fail("Wait for the current transfer to finish."); return
             }
         }
     }
@@ -1769,15 +1804,37 @@ private struct HostMenu: View {
                 }
                 return
             }
+            if type == 122, data == Data([1]) {
+                Task { @MainActor in
+                    guard let self, let link, self.generation == token, self.link === link else { return }
+                    self.dragOutEnabled = true
+                }
+                return
+            }
+            if type == 124, data.count <= 64 {
+                Task { @MainActor in
+                    guard let self, let link, self.generation == token, self.link === link, self.dragOutEnabled else { return }
+                    self.dragOut.buttonUp(); self.input.cancelDrag()
+                }
+                return
+            }
+            if type == 125, data.count <= 256, let fetch = try? JSONDecoder().decode(RemoteDragFetch.self, from: data) {
+                Task { @MainActor in
+                    guard let self, let link, self.generation == token, self.link === link, self.dragOutEnabled else { return }
+                    self.sendDragged(fetch, to: link)
+                }
+                return
+            }
             guard type == 3, data.count <= 2048, let event = try? JSONDecoder().decode(RemoteInput.self, from: data),
                   event.x.isFinite, event.y.isFinite else { return }
-            Task { @MainActor in guard let self, let link, self.generation == token, self.link === link, !self.rotatingDisplay else { return }; if let capture = self.capture { RemoteLink.queue.async { capture.noteInteraction() } }; if event.kind == "touchProbe" { self.answerTouchProbe(event, link: link); return }; if event.kind == "release" { MouseBindings.shared.resetHeld() }; if event.kind == "button", event.down { self.input.cancelMomentum() }; if !MouseBindings.shared.receive(event) { self.input.receive(event) } }
+            Task { @MainActor in guard let self, let link, self.generation == token, self.link === link, !self.rotatingDisplay else { return }; if let capture = self.capture { RemoteLink.queue.async { capture.noteInteraction() } }; if event.kind == "touchProbe" { self.answerTouchProbe(event, link: link); return }; if event.kind == "release" { MouseBindings.shared.resetHeld() }; if event.kind == "button", event.down { self.input.cancelMomentum() }; if !MouseBindings.shared.receive(event) { self.input.receive(event) }; self.watchDrag(event, link: link) }
         }
         link.onClose = { [weak self, weak link] reason in
             backgroundExpiry?.cancel()
             Task { @MainActor in
             HostLog.write("Session ended: \(reason)")
             guard let self, self.generation == token, self.link === link else { return }
+            self.dragOutEnabled = false; self.dragOut.reset()
             self.changingDisplays = true; self.stopClipboard(); self.stopCursorUpdates(); self.dropBox.stop()
             RemoteLink.queue.async { incomingFiles.abort() }
             self.performanceTask?.cancel(); self.performanceTask = nil

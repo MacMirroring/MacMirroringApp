@@ -70,9 +70,9 @@ Mac Mirroring lets an iPad, iPhone or Android phone use a Mac's screen. A small 
 
 ## How it works
 
-<p><a href="../../releases/download/v0.1.1/Mac-Mirroring-0.1.1.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-1-mac-dark.svg"><img src="assets/step-1-mac-light.svg" width="20%" alt="Mac: install the app. Download the dmg."></picture></a><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-2-device-dark.svg"><img src="assets/step-2-device-light.svg" width="20%" alt="Phone or tablet: install it too. Foldable phones are supported."></picture><a href="https://tailscale.com/download"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-3-tailscale-dark.svg"><img src="assets/step-3-tailscale-light.svg" width="20%" alt="Tailscale: sign in on both. Your own VPN is coming soon."></picture></a><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-4-pair-dark.svg"><img src="assets/step-4-pair-light.svg" width="20%" alt="Pair: scan the code once."></picture><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-5-connect-dark.svg"><img src="assets/step-5-connect-light.svg" width="20%" alt="Connect: tap your Mac."></picture></p>
+<p><a href="../../releases/download/v0.1.2/Mac-Mirroring-0.1.2.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-1-mac-dark.svg"><img src="assets/step-1-mac-light.svg" width="20%" alt="Mac: install the app. Download the dmg."></picture></a><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-2-device-dark.svg"><img src="assets/step-2-device-light.svg" width="20%" alt="Phone or tablet: install it too. Foldable phones are supported."></picture><a href="https://tailscale.com/download"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-3-tailscale-dark.svg"><img src="assets/step-3-tailscale-light.svg" width="20%" alt="Tailscale: sign in on both. Your own VPN is coming soon."></picture></a><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-4-pair-dark.svg"><img src="assets/step-4-pair-light.svg" width="20%" alt="Pair: scan the code once."></picture><picture><source media="(prefers-color-scheme: dark)" srcset="assets/step-5-connect-dark.svg"><img src="assets/step-5-connect-light.svg" width="20%" alt="Connect: tap your Mac."></picture></p>
 
-The Mac app and the Android app are on the [releases page](../../releases/latest). On iPhone and iPad, [build the app yourself](Agent-Assisted-Setup.md) for now, with an AI agent or by hand. Google Play and the App Store are coming soon.
+The Mac app, the Android app and the [Mac viewer](../../releases/download/v0.1.2/Mac-Mirroring-Viewer-0.1.2.dmg) are on the [releases page](../../releases/latest). On iPhone and iPad, [build the app yourself](Agent-Assisted-Setup.md) for now, with an AI agent or by hand. Google Play and the App Store are coming soon.
 
 ## What you can do
 
@@ -85,7 +85,7 @@ The Mac app and the Android app are on the [releases page](../../releases/latest
 - Use the shortcut row and full Mac keyboard layout.
 - Fold the iPhone Duo and get a layout built for the half-fold posture.
 - Blank the Mac's own monitor while you are connected.
-- Look at one Mac from another with the Mac viewer.
+- Look at one Mac from another with the Mac viewer: drag files both ways and switch Spaces with three fingers.
 
 ## Build
 

@@ -105,6 +105,16 @@ final class MacInput {
         unicode(pending)
         return true
     }
+    /// Puts the dragged items back: Escape ends the drag, then the button is let go.
+    func cancelDrag() {
+        guard trusted(), buttons.contains(1) else { return }
+        for down in [true, false] {
+            if let event = CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: down) { post(event) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            MainActor.assumeIsolated { self?.receive(RemoteInput(kind: "button", code: 1)) }
+        }
+    }
     func pasteClipboard() -> Bool {
         guard trusted(), let source = CGEventSource(stateID: .hidSystemState),
               let down = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: true),
